@@ -4,14 +4,14 @@ A task dashboard made with React, Vite, and Zod, with an Express and MongoDB API
 
 ## Get started
 
-1. Copy `.env.example` to `.env` and set `MONGODB_URI` for your MongoDB instance.
+1. Copy `.env.example` to `.env` and set `MONGODB_URI` and your server-side Cloudinary credentials.
 2. Run `npm install`.
 3. Start the API with `npm run dev:server`.
 4. Start the dashboard in another terminal with `npm run dev`.
 
-The Task API uses the same strict field validation as the task form. The existing
-dashboard continues to store tasks in local storage; the API is available for
-clients that call it directly.
+The Task API uses the same strict field validation as the task form. The dashboard
+continues to store tasks in local storage. Tasks created with an image attachment
+are uploaded through the API and saved to MongoDB.
 
 ## API
 
@@ -21,19 +21,23 @@ local tools and server-to-server use.
 
 - `GET /api/health`
 - `GET|POST /api/tasks`
+- `POST /api/tasks/attachments` (multipart field `file`, images up to 5 MB)
 - `GET|PATCH|DELETE /api/tasks/:id`
 - `GET|POST /api/users`
 - `GET|PATCH|DELETE /api/users/:id`
 
 Task and user list endpoints return at most 100 records. Request bodies reject
-unknown fields, and responses contain only the documented public fields. The
+unknown fields, and task attachments are stored as HTTPS Cloudinary URLs. Configure
+`CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` on the
+server. Set `VITE_TASK_API_URL` to the API root if it is not
+`http://localhost:3000/api`. The
 User API is a basic profile CRUD API, not an authentication system; add
-authentication and authorization before exposing it beyond a trusted local
-environment.
+authentication, authorization, and upload rate limits before exposing the API
+beyond a trusted local environment.
 
 ## Workspace pages
 
-- **Tasks**: create, search, filter, complete, and persist tasks in local storage.
+- **Tasks**: create, search, filter, complete, and persist tasks in local storage; optionally attach an image (5 MB maximum) stored in Cloudinary with its URL saved in MongoDB.
 - **Analytics**: view task progress and safely loaded activity from a public external API.
 - **Settings**: update workspace preferences saved in local storage.
 
