@@ -16,21 +16,27 @@ will be the first administrator, then promote it from the API host with
 `npm run promote:admin -- admin@example.com`. Public registration always creates
 Member accounts; roles cannot be selected in a registration request.
 
-The Task API uses the same strict field validation as the task form. The dashboard
-continues to store tasks in local storage. Tasks created with an image attachment
-are uploaded through the API and saved to MongoDB.
+The Task API uses the same strict field validation as the task form. Workspace
+tasks, activity, and chat messages are saved to MongoDB. Authenticated task
+changes are broadcast to connected workspace members in real time; chat history
+is retained and live messages are sent over Socket.IO.
 
 ## API
 
 The API listens on `http://localhost:3000` by default. `CORS_ORIGINS` is a
 comma-separated allowlist; requests without an `Origin` header are allowed for
-local tools and server-to-server use.
+local tools and server-to-server use. Socket.IO connections use the same
+allowlist and authenticate with the HttpOnly session cookie. Clients send
+`chat:send` with `{ "content": "..." }`; authenticated workspace members receive
+`chat:new` and `activity:new` events.
 
 - `GET /api/health`
 - `POST /api/auth/register`
 - `POST /api/auth/login`
 - `POST /api/auth/logout`
 - `GET /api/auth/me`
+- `GET /api/activity`
+- `GET /api/chat/messages`
 - `GET|POST /api/tasks`
 - `POST /api/tasks/attachments` (multipart field `file`, images up to 5 MB)
 - `GET|PATCH|DELETE /api/tasks/:id`
@@ -39,8 +45,10 @@ local tools and server-to-server use.
 
 Authentication uses an eight-hour signed JWT in an HttpOnly, SameSite=Strict
 cookie; the cookie is Secure in production. Passwords are stored as scrypt hashes.
-All task endpoints require a signed-in user, and only Admins can access the user
-directory/profile API. Task and user list endpoints return at most 100 records.
+Task, activity, and chat history endpoints require a signed-in user, and only
+Admins can access the user directory/profile API. Task and user list endpoints
+return at most 100 records, activity returns the latest 50 items, and chat
+history returns the latest 100 messages.
 Request bodies reject unknown fields, and task attachments are stored as HTTPS
 Cloudinary URLs. Configure `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and
 `CLOUDINARY_API_SECRET` on the server. Set `VITE_TASK_API_URL` to the API root if
@@ -50,7 +58,8 @@ before its email can be registered as an authenticated account.
 
 ## Workspace pages
 
-- **Tasks**: create, search, filter, complete, and persist tasks in local storage; optionally attach an image (5 MB maximum) stored in Cloudinary with its URL saved in MongoDB.
+- **Tasks**: create, search, filter, complete, and sync workspace tasks; optionally attach an image (5 MB maximum) stored in Cloudinary with its URL saved in MongoDB.
+- **Activity & chat**: see live task updates, unread notifications, and persistent workspace chat.
 - **Analytics**: view task progress and safely loaded activity from a public external API.
 - **Settings**: update workspace preferences saved in local storage.
 
